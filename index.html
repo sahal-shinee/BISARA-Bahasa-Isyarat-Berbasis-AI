@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BISARA — Penerjemah Alfabet BISINDO</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+    
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🤟</div>
+      <div class="logo-text">
+        <h1>BI<span>SARA</span></h1>
+        <p>Bahasa Isyarat Berbasis AI untuk Ruang Belajar</p>
+      </div>
+    </div>
+    <div class="badge">BISINDO A–Z</div>
+  </header>
+
+  <!-- Model Loader (shown before model loaded) -->
+  <div class="card" id="loader-section" style="margin-bottom:20px;">
+    <div class="card-header"><div class="dot"></div> MUAT MODEL AI</div>
+    <div class="loader-card">
+      <h3>Hubungkan Model Teachable Machine</h3>
+      <p>Masukkan URL model Teachable Machine kamu, lalu tekan <strong>Muat Model</strong>.<br/>Atau gunakan model demo untuk mencoba tampilan.</p>
+      <div class="url-input-wrap">
+        <input class="url-input" id="model-url" type="text" placeholder="https://teachablemachine.withgoogle.com/models/XXXXXXXX/" />
+        <button class="btn btn-primary" id="btn-load" style="min-width:130px;" onclick="loadModel()">⚡ Muat Model</button>
+      </div>
+      <div id="loading-bar-wrap" class="loading-bar-wrap" style="display:none;">
+        <div class="loading-bar"><div class="loading-bar-fill"></div></div>
+        <div id="load-status">Memuat model...</div>
+      </div>
+      <div class="info-box">
+        <p>
+          <strong>Cara mendapatkan URL model:</strong><br/>
+          1. Buka <strong>teachablemachine.withgoogle.com</strong><br/>
+          2. Latih model Image Classification A–Z BISINDO<br/>
+          3. Klik <strong>"Export Model"</strong> → pilih <strong>"Upload (shareable link)"</strong><br/>
+          4. Salin URL yang dihasilkan dan tempelkan di atas<br/><br/>
+          Format URL: <code>https://teachablemachine.withgoogle.com/models/XXXXXXXX/</code>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main interface (hidden before model loaded) -->
+  <div id="main-interface" style="display:none;">
+    <div class="main-grid">
+
+      <!-- Left: Camera -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <div class="dot" id="cam-dot" style="background:var(--muted);box-shadow:none;animation:none;"></div>
+            <span id="cam-label">KAMERA — MENUNGGU</span>
+          </div>
+          <div class="camera-wrap">
+            <div id="webcam-container">
+              <div class="camera-placeholder" id="cam-placeholder">
+                <div class="icon">📷</div>
+                <span>Tekan "Mulai Kamera" untuk memulai</span>
+              </div>
+            </div>
+            <div class="detect-overlay" id="detect-overlay" style="display:none;">
+              <div>
+                <div class="detect-label">TERDETEKSI</div>
+                <div class="detect-letter" id="detect-letter">—</div>
+              </div>
+              <div class="detect-conf" id="detect-conf">0%</div>
+            </div>
+          </div>
+          <div class="controls">
+            <button class="btn btn-primary" id="btn-start" onclick="startCamera()">▶ Mulai Kamera</button>
+            <button class="btn btn-danger" id="btn-stop" onclick="stopCamera()" disabled>■ Stop</button>
+          </div>
+          <div class="status-bar">
+            <div class="status-dot" id="status-dot"></div>
+            <span id="status-text">Model siap — tekan Mulai Kamera</span>
+          </div>
+        </div>
+
+        <!-- Alphabet reference -->
+        <div class="card" style="margin-top:20px;">
+          <div class="card-header"><div class="dot" style="background:var(--accent2);box-shadow:0 0 8px var(--accent2);animation:none;"></div> REFERENSI ALFABET BISINDO</div>
+          <div class="alpha-grid" id="alpha-grid"></div>
+        </div>
+      </div>
+
+      <!-- Right panel -->
+      <div class="right-col">
+
+        <!-- Current detection -->
+        <div class="card">
+          <div class="card-header"><div class="dot"></div> HURUF TERDETEKSI</div>
+          <div class="result-display">
+            <div class="result-current">
+              <div class="result-letter-big" id="big-letter">—</div>
+              <div class="conf-bar-wrap">
+                <div class="conf-bar-label">
+                  <span>AKURASI</span>
+                  <span id="conf-pct">0%</span>
+                </div>
+                <div class="conf-bar"><div class="conf-bar-fill" id="conf-fill" style="width:0%"></div></div>
+              </div>
+              <div id="no-detect-hint" style="margin-top:10px;font-size:0.7rem;color:var(--muted);font-family:'Space Mono',monospace;text-align:center;display:none;">
+                👋 Arahkan tangan ke kamera
+              </div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- Word builder -->
+          <div class="word-section" style="margin-top:14px;">
+            <div class="section-label">📝 Kata yang Terbentuk</div>
+            <div class="word-display" id="word-display"><span class="cursor"></span></div>
+            <div class="hold-hint">
+              Tahan pose 1.5 detik untuk menambah huruf
+              <div class="hold-progress-wrap">
+                <div class="hold-progress"><div class="hold-progress-fill" id="hold-fill"></div></div>
+              </div>
+            </div>
+            <div class="word-actions">
+              <button class="btn-sm" onclick="addSpace()">␣ Spasi</button>
+              <button class="btn-sm danger" onclick="deleteLast()">⌫ Hapus</button>
+              <button class="btn-sm danger" onclick="clearWord()">✕ Bersihkan</button>
+            </div>
+          </div>
+
+          <div class="divider" style="margin:14px 0 0;"></div>
+
+          <!-- History -->
+          <div class="history-section" style="margin-top:14px;">
+            <div class="section-label">🕑 Riwayat Kata</div>
+            <div class="history-list" id="history-list">
+              <div class="history-empty">Belum ada kata tersimpan</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>BISARA</span> · Bahasa Isyarat Berbasis AI untuk Ruang Belajar<br/>
+    Mendukung Pendidikan Inklusif di SLB-B Indonesia · BISINDO A–Z
+  </footer>
+</div>
+
+<!-- Teachable Machine Library -->
+<script src="js/script.js"></script>
+
+</body>
+</html>
